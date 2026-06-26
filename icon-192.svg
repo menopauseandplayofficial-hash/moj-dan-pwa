@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <rect width="192" height="192" rx="38" fill="#0f1729"/>
+  <rect width="192" height="192" rx="38" fill="#3ec9b0" fill-opacity="0.08"/>
+  <circle cx="96" cy="96" r="56" fill="#3ec9b0"/>
+  <text x="96" y="116" font-size="64" text-anchor="middle" font-family="system-ui, sans-serif">☀️</text>
+</svg>

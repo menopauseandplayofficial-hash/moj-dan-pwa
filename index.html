@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Moj Dan</title>
+<meta name="theme-color" content="#0f1729">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Moj Dan">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.svg">
+<style>
+:root{
+  --bg:#0f1729;
+  --bg2:#16213e;
+  --card:#1a2540;
+  --card2:#202c4d;
+  --border:#2a3658;
+  --text:#e8ecf6;
+  --text-dim:#9aa5c4;
+  --accent:#3ec9b0;
+  --accent-dim:#2a9684;
+  --red:#ef5b5b;
+  --orange:#f5a623;
+  --yellow:#f0d264;
+  --green:#6ecb8f;
+  --radius:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;}
+body{
+  font-family:'Inter',system-ui,-apple-system,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  overscroll-behavior:none;
+  padding-bottom:78px;
+}
+button{font-family:inherit;}
+input,select,textarea{font-family:inherit;}
+.app{max-width:680px;margin:0 auto;padding:14px 14px 0;}
+@media(min-width:900px){
+  body{padding-bottom:0;padding-left:230px;}
+  .app{max-width:760px;padding:24px;}
+  .sidebar{display:flex !important;}
+  .bottomnav{display:none !important;}
+}
+
+/* ---------- HEADER / CAPTURE ---------- */
+.capture-bar{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:10px;
+  margin-bottom:16px;
+  position:sticky;
+  top:10px;
+  z-index:20;
+  box-shadow:0 6px 20px rgba(0,0,0,.25);
+}
+.capture-input{
+  width:100%;
+  background:var(--bg2);
+  border:1px solid var(--border);
+  color:var(--text);
+  border-radius:12px;
+  padding:14px 14px;
+  font-size:16px;
+  outline:none;
+}
+.capture-input:focus{border-color:var(--accent);}
+.cat-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:10px;
+  max-height:0;
+  overflow:hidden;
+  opacity:0;
+  transition:all .25s ease;
+}
+.cat-row.show{max-height:300px;opacity:1;margin-top:10px;}
+.cat-chip{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  color:var(--text);
+  border-radius:20px;
+  padding:9px 14px;
+  font-size:14px;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  transition:transform .1s, background .15s;
+}
+.cat-chip:active{transform:scale(.95);}
+.cat-chip.due-toggle{background:var(--accent-dim);color:#06281f;border-color:var(--accent);}
+.due-input-row{display:flex;gap:8px;margin-top:8px;align-items:center;}
+.due-input-row input[type=date]{
+  background:var(--bg2);border:1px solid var(--border);color:var(--text);
+  border-radius:10px;padding:8px;flex:1;
+}
+
+/* ---------- TOPBAR (desktop title / inbox badge) ---------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.topbar h1{font-size:20px;margin:0;font-weight:700;}
+.inbox-badge{
+  background:var(--card2);
+  border:1px solid var(--border);
+  color:var(--text-dim);
+  border-radius:20px;
+  padding:6px 12px;
+  font-size:13px;
+  cursor:pointer;
+}
+.inbox-badge.has-items{color:var(--orange);border-color:var(--orange);}
+
+/* ---------- SIDEBAR (desktop) ---------- */
+.sidebar{
+  display:none;
+  position:fixed;left:0;top:0;bottom:0;width:210px;
+  background:var(--bg2);
+  border-right:1px solid var(--border);
+  flex-direction:column;
+  padding:24px 12px;
+  gap:6px;
+}
+.sidebar .brand{font-weight:700;font-size:18px;padding:0 12px 18px;color:var(--accent);}
+.sidebar .nav-item, .bottomnav .nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:12px 14px;border-radius:12px;cursor:pointer;
+  color:var(--text-dim);font-size:15px;font-weight:500;
+}
+.sidebar .nav-item.active{background:var(--card);color:var(--accent);}
+
+/* ---------- BOTTOM NAV (mobile) ---------- */
+.bottomnav{
+  position:fixed;bottom:0;left:0;right:0;
+  display:flex;justify-content:space-around;
+  background:var(--bg2);
+  border-top:1px solid var(--border);
+  padding:8px 4px calc(8px + env(safe-area-inset-bottom));
+  z-index:30;
+}
+.bottomnav .nav-item{flex-direction:column;gap:2px;font-size:11px;padding:6px 10px;flex:1;text-align:center;}
+.bottomnav .nav-item .icon{font-size:20px;}
+.bottomnav .nav-item.active{color:var(--accent);}
+
+/* ---------- VIEWS ---------- */
+.view{display:none;}
+.view.active{display:block;animation:fadeIn .2s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+.section-title{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim);margin:18px 0 8px;font-weight:600;}
+
+/* ---------- TASK CARD ---------- */
+.task-card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-left:4px solid var(--green);
+  border-radius:14px;
+  padding:12px 14px;
+  margin-bottom:10px;
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+  cursor:grab;
+  transition:transform .15s, opacity .3s;
+}
+.task-card.urgency-overdue{border-left-color:var(--red);}
+.task-card.urgency-today{border-left-color:var(--orange);}
+.task-card.urgency-soon{border-left-color:var(--yellow);}
+.task-card.urgency-future{border-left-color:var(--green);}
+.task-card.urgency-none{border-left-color:var(--border);}
+.task-card.dragging{opacity:.4;}
+.task-card.completing{animation:pop .4s forwards;}
+@keyframes pop{
+  0%{transform:scale(1);}
+  30%{transform:scale(1.03);}
+  100%{opacity:0;transform:scale(.92) translateX(30px);height:0;margin:0;padding:0;}
+}
+.checkbox{
+  width:26px;height:26px;border-radius:50%;
+  border:2px solid var(--text-dim);
+  flex-shrink:0;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .15s;
+  margin-top:1px;
+}
+.checkbox.checked{background:var(--accent);border-color:var(--accent);}
+.checkbox svg{width:14px;height:14px;opacity:0;transition:opacity .15s;}
+.checkbox.checked svg{opacity:1;}
+.task-body{flex:1;min-width:0;}
+.task-text{font-size:15px;line-height:1.4;word-break:break-word;}
+.task-text.done{text-decoration:line-through;color:var(--text-dim);}
+.task-meta{display:flex;gap:8px;align-items:center;margin-top:4px;flex-wrap:wrap;}
+.task-due{font-size:12px;color:var(--text-dim);}
+.task-cat-tag{font-size:11px;background:var(--bg2);padding:2px 8px;border-radius:10px;color:var(--text-dim);}
+.task-del{margin-left:auto;color:var(--text-dim);cursor:pointer;font-size:18px;padding:4px 8px;flex-shrink:0;}
+.subtask-list{margin-top:8px;padding-left:4px;border-left:2px solid var(--border);}
+.subtask-row{display:flex;align-items:center;gap:8px;padding:4px 0 4px 10px;}
+.subtask-row .checkbox{width:20px;height:20px;}
+.subtask-row .task-text{font-size:13px;}
+.add-subtask{font-size:13px;color:var(--accent);cursor:pointer;padding:6px 0 0 10px;}
+
+/* ---------- EMPTY STATE ---------- */
+.empty-state{
+  text-align:center;
+  padding:50px 20px;
+  color:var(--text-dim);
+}
+.empty-state .emoji{font-size:42px;display:block;margin-bottom:10px;}
+.empty-state p{font-size:15px;line-height:1.5;margin:0;}
+
+/* ---------- CATEGORY GRID (Beleske view) ---------- */
+.cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.cat-card{
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:16px;cursor:pointer;position:relative;
+  transition:transform .12s;
+}
+.cat-card:active{transform:scale(.97);}
+.cat-card .emoji{font-size:26px;}
+.cat-card .name{font-size:14px;font-weight:600;margin-top:6px;}
+.cat-card .count{font-size:12px;color:var(--text-dim);margin-top:2px;}
+.cat-card .badge{
+  position:absolute;top:10px;right:10px;background:var(--orange);color:#1a1300;
+  font-size:11px;font-weight:700;border-radius:10px;padding:2px 7px;
+}
+
+.back-btn{display:flex;align-items:center;gap:6px;color:var(--accent);cursor:pointer;margin-bottom:14px;font-weight:600;font-size:14px;}
+
+/* ---------- BUDGET ---------- */
+.budget-summary{
+  background:linear-gradient(135deg,var(--card2),var(--card));
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:18px;
+  margin-bottom:16px;
+}
+.budget-summary .big{font-size:30px;font-weight:700;}
+.budget-summary .row{display:flex;justify-content:space-between;margin-top:6px;font-size:13px;color:var(--text-dim);}
+.month-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.month-nav button{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:8px 12px;cursor:pointer;font-size:16px;}
+.month-nav .label{font-weight:600;font-size:15px;}
+.budget-cat{
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:14px;margin-bottom:10px;
+}
+.budget-cat-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.budget-cat-top .name{font-size:14px;font-weight:600;}
+.budget-cat-top .nums{font-size:13px;color:var(--text-dim);}
+.progress-track{background:var(--bg2);border-radius:8px;height:10px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:8px;transition:width .4s ease;background:var(--green);}
+.progress-fill.warn{background:var(--yellow);}
+.progress-fill.over{background:var(--red);}
+.edit-limit{font-size:12px;color:var(--text-dim);cursor:pointer;margin-top:6px;display:inline-block;}
+
+.quick-add-row{display:flex;gap:8px;margin-bottom:16px;}
+.quick-add-row input{
+  flex:1;background:var(--card);border:1px solid var(--border);color:var(--text);
+  border-radius:12px;padding:12px 14px;font-size:15px;
+}
+.btn{
+  background:var(--accent);color:#06281f;border:none;border-radius:12px;
+  padding:12px 18px;font-weight:700;font-size:14px;cursor:pointer;
+}
+.btn.secondary{background:var(--card2);color:var(--text);border:1px solid var(--border);}
+.btn.small{padding:8px 12px;font-size:13px;}
+.btn:active{transform:scale(.97);}
+
+.action-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+.csv-input{display:none;}
+
+.tx-row{
+  display:flex;align-items:center;gap:10px;padding:10px;
+  background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:8px;
+}
+.tx-row .desc{flex:1;font-size:13px;}
+.tx-row .amt{font-weight:700;font-size:14px;}
+.tx-row select{
+  background:var(--bg2);border:1px solid var(--border);color:var(--text);border-radius:8px;
+  padding:6px;font-size:12px;
+}
+
+/* ---------- REMINDERS ---------- */
+.reminder-card{
+  background:var(--card);border:1px solid var(--border);border-left:4px solid var(--green);
+  border-radius:14px;padding:14px;margin-bottom:10px;
+}
+.reminder-card.urgency-overdue{border-left-color:var(--red);}
+.reminder-card.urgency-today{border-left-color:var(--orange);}
+.reminder-card.urgency-soon{border-left-color:var(--yellow);}
+.reminder-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.reminder-title{font-weight:600;font-size:15px;}
+.reminder-date{font-size:12px;color:var(--text-dim);margin-top:4px;}
+.reminder-note{font-size:13px;color:var(--text-dim);margin-top:6px;}
+.recur-tag{font-size:11px;background:var(--bg2);padding:2px 8px;border-radius:10px;color:var(--accent);}
+
+/* ---------- MODAL ---------- */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.55);
+  display:flex;align-items:flex-end;justify-content:center;
+  z-index:100;opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.modal-overlay.show{opacity:1;pointer-events:all;}
+@media(min-width:900px){.modal-overlay{align-items:center;}}
+.modal{
+  background:var(--bg2);border-radius:20px 20px 0 0;
+  padding:20px;width:100%;max-width:480px;max-height:85vh;overflow-y:auto;
+  transform:translateY(20px);transition:transform .2s;
+  border:1px solid var(--border);
+}
+.modal-overlay.show .modal{transform:translateY(0);}
+@media(min-width:900px){.modal{border-radius:18px;}}
+.modal h3{margin:0 0 14px;font-size:17px;}
+.modal label{display:block;font-size:13px;color:var(--text-dim);margin:10px 0 5px;}
+.modal input,.modal select,.modal textarea{
+  width:100%;background:var(--card);border:1px solid var(--border);color:var(--text);
+  border-radius:10px;padding:11px;font-size:15px;
+}
+.modal-actions{display:flex;gap:10px;margin-top:18px;}
+.modal-actions .btn{flex:1;}
+
+.toast{
+  position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(10px);
+  background:var(--accent);color:#06281f;padding:10px 18px;border-radius:30px;
+  font-size:14px;font-weight:600;opacity:0;transition:all .25s;z-index:200;pointer-events:none;
+  white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+@media(min-width:900px){.toast{bottom:30px;}}
+
+.fab{
+  position:fixed;right:18px;bottom:90px;width:54px;height:54px;border-radius:50%;
+  background:var(--accent);color:#06281f;border:none;font-size:26px;cursor:pointer;
+  box-shadow:0 6px 16px rgba(0,0,0,.35);z-index:25;display:flex;align-items:center;justify-content:center;
+}
+@media(min-width:900px){.fab{bottom:30px;}}
+
+.settings-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);}
+.cat-manage-row{display:flex;align-items:center;gap:8px;padding:8px 0;}
+.cat-manage-row input{flex:1;}
+.icon-btn{background:var(--card2);border:1px solid var(--border);color:var(--text-dim);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px;}
+
+/* ---------- DANAS VIEW TOGGLE (Dan/Nedelja/Mesec/Godina) ---------- */
+.view-toggle{display:flex;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:4px;margin-bottom:14px;overflow-x:auto;}
+.toggle-btn{flex:1;background:transparent;border:none;color:var(--text-dim);font-size:13px;font-weight:600;padding:9px 8px;border-radius:10px;cursor:pointer;white-space:nowrap;}
+.toggle-btn.active{background:var(--accent);color:#06281f;}
+.danas-sub{display:none;}
+.danas-sub.active{display:block;}
+
+/* ---------- WEEK VIEW ---------- */
+.week-day-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:10px;}
+.week-day-card.today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent-dim);}
+.week-day-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.week-day-header .dname{font-weight:700;font-size:14px;}
+.week-day-header .ddate{font-size:12px;color:var(--text-dim);}
+.week-add-btn{font-size:13px;color:var(--accent);cursor:pointer;padding:6px 0;}
+.day-empty{font-size:13px;color:var(--text-dim);padding:6px 0;}
+
+/* ---------- MONTH CALENDAR VIEW ---------- */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:10px;}
+.cal-weekday{text-align:center;font-size:11px;color:var(--text-dim);font-weight:600;padding-bottom:4px;}
+.cal-day{
+  aspect-ratio:1;border-radius:10px;background:var(--card);border:1px solid var(--border);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:13px;cursor:pointer;position:relative;gap:2px;
+}
+.cal-day.today{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent-dim);}
+.cal-day.other-month{opacity:.3;cursor:default;}
+.cal-day.selected{background:var(--card2);border-color:var(--accent);}
+.dot-row{display:flex;gap:2px;}
+.dot{width:5px;height:5px;border-radius:50%;}
+.dot.overdue{background:var(--red);}
+.dot.today{background:var(--orange);}
+.dot.soon{background:var(--yellow);}
+.dot.future{background:var(--green);}
+
+/* ---------- YEAR VIEW ---------- */
+.year-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.month-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;cursor:pointer;position:relative;transition:transform .12s;}
+.month-card:active{transform:scale(.97);}
+.month-card.has-overdue{border-color:var(--red);}
+.month-card .mname{font-weight:700;font-size:15px;}
+.month-card .mstats{font-size:12px;color:var(--text-dim);margin-top:6px;}
+.month-card .overdue-flag{position:absolute;top:10px;right:10px;color:var(--red);font-size:15px;}
+
+/* ---------- ACTIVITY TRACKING ---------- */
+.activity-chip-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;}
+.activity-chip{
+  background:var(--card);border:1px solid var(--border);color:var(--text);
+  border-radius:20px;padding:9px 14px;font-size:14px;cursor:pointer;
+  display:flex;align-items:center;gap:6px;transition:transform .1s, background .15s;
+}
+.activity-chip:active{transform:scale(.95);}
+.activity-chip.logged-today{background:var(--accent-dim);color:#06281f;border-color:var(--accent);}
+.activity-add-chip{background:var(--bg2);border:1px dashed var(--border);color:var(--text-dim);}
+.activity-log-list{margin-top:4px;margin-bottom:8px;}
+.activity-log-row{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--text-dim);padding:7px 0;border-bottom:1px solid var(--border);}
+.streak-row{display:flex;gap:6px;margin:6px 0 4px;}
+.streak-day{flex:1;text-align:center;font-size:11px;color:var(--text-dim);}
+.streak-dot{width:100%;aspect-ratio:1;border-radius:8px;background:var(--bg2);margin-bottom:4px;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.streak-dot.active{background:var(--accent);}
+.heatmap-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+.heatmap-cell{aspect-ratio:1;border-radius:4px;background:var(--bg2);}
+.heatmap-cell.lvl1{background:#1f6e5e;}
+.heatmap-cell.lvl2{background:#2a9684;}
+.heatmap-cell.lvl3{background:#3ec9b0;}
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="brand">🌙 Moj Dan</div>
+  <div class="nav-item active" data-view="danas"><span class="icon">☀️</span> Danas</div>
+  <div class="nav-item" data-view="beleske"><span class="icon">📝</span> Beleške</div>
+  <div class="nav-item" data-view="budzet"><span class="icon">💰</span> Budžet</div>
+  <div class="nav-item" data-view="podsetnici"><span class="icon">⏰</span> Podsetnici</div>
+  <div style="flex:1"></div>
+  <div class="nav-item" data-view="settings"><span class="icon">⚙️</span> Podešavanja</div>
+</nav>
+
+<div class="app">
+
+  <!-- CAPTURE BAR -->
+  <div class="capture-bar">
+    <input type="text" class="capture-input" id="captureInput" placeholder="Zapiši nešto... (Enter za brzo čuvanje)">
+    <div class="cat-row" id="catRow"></div>
+    <div class="due-input-row" id="dueRow" style="display:none;">
+      <input type="date" id="dueDateInput">
+      <button class="btn small" id="confirmDueBtn">OK</button>
+    </div>
+  </div>
+
+  <!-- DANAS -->
+  <div class="view active" id="view-danas">
+    <div class="topbar"><h1>☀️ Danas</h1></div>
+    <div class="view-toggle" id="danasToggle">
+      <button class="toggle-btn active" data-sub="dan">Dan</button>
+      <button class="toggle-btn" data-sub="nedelja">Nedelja</button>
+      <button class="toggle-btn" data-sub="mesec">Mesec</button>
+      <button class="toggle-btn" data-sub="godina">Godina</button>
+    </div>
+
+    <div class="danas-sub active" id="sub-dan">
+      <div id="danasList"></div>
+      <div class="section-title">🏃 Aktivnost</div>
+      <div id="activitySection"></div>
+    </div>
+
+    <div class="danas-sub" id="sub-nedelja">
+      <div class="month-nav">
+        <button id="weekPrev">‹</button>
+        <span class="label" id="weekLabel"></span>
+        <button id="weekNext">›</button>
+      </div>
+      <div id="weekGrid"></div>
+    </div>
+
+    <div class="danas-sub" id="sub-mesec">
+      <div class="month-nav">
+        <button id="calMonthPrev">‹</button>
+        <span class="label" id="calMonthLabel"></span>
+        <button id="calMonthNext">›</button>
+      </div>
+      <div id="calGrid" class="cal-grid"></div>
+      <div id="calDayDetail"></div>
+      <div class="section-title">🔥 Aktivnost ovog meseca</div>
+      <div id="activityHeatmap"></div>
+    </div>
+
+    <div class="danas-sub" id="sub-godina">
+      <div class="month-nav">
+        <button id="yearPrev">‹</button>
+        <span class="label" id="yearLabel"></span>
+        <button id="yearNext">›</button>
+      </div>
+      <div id="yearGrid" class="year-grid"></div>
+    </div>
+  </div>
+
+  <!-- BELESKE -->
+  <div class="view" id="view-beleske">
+    <div class="topbar">
+      <h1>📝 Beleške</h1>
+      <div class="inbox-badge" id="inboxBadge" data-cat="inbox">📥 Inbox (0)</div>
+    </div>
+    <div id="beleskeRoot">
+      <div class="cat-grid" id="catGrid"></div>
+    </div>
+    <div id="catDetail" style="display:none;">
+      <div class="back-btn" id="catBack">← Nazad</div>
+      <h2 id="catDetailTitle"></h2>
+      <div id="catDetailList"></div>
+      <div class="empty-state" id="catEmptyState" style="display:none;">
+        <span class="emoji">🌱</span>
+        <p>Ova kategorija čeka svoju prvu belešku. Nema žurbe.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- BUDZET -->
+  <div class="view" id="view-budzet">
+    <div class="topbar"><h1>💰 Budžet</h1></div>
+    <div class="month-nav">
+      <button id="monthPrev">‹</button>
+      <span class="label" id="monthLabel"></span>
+      <button id="monthNext">›</button>
+    </div>
+    <div class="budget-summary" id="budgetSummary"></div>
+    <div class="quick-add-row">
+      <input type="text" id="quickSpendInput" placeholder="npr. kafa 350">
+      <button class="btn" id="quickSpendBtn">Dodaj</button>
+    </div>
+    <div class="action-row">
+      <button class="btn secondary small" id="csvImportBtn">📄 Uvezi CSV</button>
+      <input type="file" id="csvFileInput" class="csv-input" accept=".csv">
+    </div>
+    <div id="budgetCatList"></div>
+    <div id="csvReviewSection" style="display:none;">
+      <div class="section-title">Pregled uvezenih transakcija</div>
+      <div id="csvReviewList"></div>
+      <button class="btn" id="csvConfirmBtn" style="width:100%;margin-top:8px;">Potvrdi sve</button>
+    </div>
+  </div>
+
+  <!-- PODSETNICI -->
+  <div class="view" id="view-podsetnici">
+    <div class="topbar"><h1>⏰ Podsetnici</h1></div>
+    <div id="remindersList"></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="view" id="view-settings">
+    <div class="topbar"><h1>⚙️ Podešavanja</h1></div>
+    <div class="section-title">Kategorije beleški</div>
+    <div id="catManageList"></div>
+    <button class="btn secondary small" id="addCatBtn" style="margin-top:8px;">+ Nova kategorija</button>
+    <div class="section-title">Podaci</div>
+    <div class="action-row">
+      <button class="btn secondary" id="exportBtn">⬇️ Izvezi backup (JSON)</button>
+      <button class="btn secondary" id="importBtn">⬆️ Uvezi backup</button>
+      <input type="file" id="importFileInput" class="csv-input" accept=".json">
+    </div>
+    <div class="action-row">
+      <button class="btn secondary" id="notifBtn">🔔 Uključi notifikacije</button>
+    </div>
+    <div class="section-title">Obrisano</div>
+    <button class="btn secondary small" id="clearDoneBtn">Očisti završene zadatke</button>
+  </div>
+
+</div>
+
+<button class="fab" id="fabAdd" title="Brzo dodaj">+</button>
+
+<nav class="bottomnav">
+  <div class="nav-item active" data-view="danas"><span class="icon">☀️</span>Danas</div>
+  <div class="nav-item" data-view="beleske"><span class="icon">📝</span>Beleške</div>
+  <div class="nav-item" data-view="budzet"><span class="icon">💰</span>Budžet</div>
+  <div class="nav-item" data-view="podsetnici"><span class="icon">⏰</span>Podsetnici</div>
+</nav>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ===================== STORAGE / STATE ===================== */
+const DB_KEY = "mojdan_v1";
+const todayStr = ()=> new Date().toISOString().slice(0,10);
+
+function defaultState(){
+  return {
+    categories: [
+      {id:"licno", emoji:"📋", name:"Lično"},
+      {id:"zdravlje", emoji:"🏥", name:"Zdravlje"},
+      {id:"ideje", emoji:"💡", name:"Ideje"},
+      {id:"kupovina", emoji:"🛒", name:"Kupovina"},
+      {id:"obaveze", emoji:"✅", name:"Obaveze"},
+      {id:"socijalizacija", emoji:"👥", name:"Socijalizacija"},
+      {id:"hobiji", emoji:"✈️", name:"Hobiji/Putovanja"},
+      {id:"snovi", emoji:"🌙", name:"Snovi"},
+      {id:"knjiga", emoji:"📖", name:"Beleške za knjigu"},
+      {id:"inbox", emoji:"📥", name:"Inbox"}
+    ],
+    notes: [], // {id, catId, text, isTask, due, done, doneAt, subtasks:[{id,text,done}], createdAt}
+    budgetCategories: [
+      {id:"hrana", emoji:"🛒", name:"Hrana i piće", limit:15000},
+      {id:"prevoz", emoji:"🚗", name:"Prevoz (gorivo i garaža)", limit:8000},
+      {id:"stan", emoji:"🏠", name:"Stan i računi", limit:20000},
+      {id:"zdravljeB", emoji:"💊", name:"Zdravlje", limit:5000},
+      {id:"garderoba", emoji:"👗", name:"Garderoba", limit:4000},
+      {id:"zabava", emoji:"🎭", name:"Zabava i izlasci", limit:6000},
+      {id:"pretplate", emoji:"💻", name:"Pretplate", limit:3000},
+      {id:"krediti", emoji:"🏦", name:"Krediti", limit:0},
+      {id:"firme", emoji:"🏢", name:"Firme", limit:0},
+      {id:"kes", emoji:"💸", name:"Keš / ostalo", limit:5000}
+    ],
+    transactions: [], // {id, date(YYYY-MM-DD), desc, amount, catId, month}
+    keywordMap: {}, // keyword(upper) -> catId
+    reminders: [], // {id, title, date, note, recur:'none'|'daily'|'weekly'|'monthly', notified:false}
+    activityTypes: [
+      {id:"walk", emoji:"🚶", name:"Šetnja"},
+      {id:"workout", emoji:"🏋️", name:"Trening"},
+      {id:"yoga", emoji:"🧘", name:"Joga"},
+      {id:"cycling", emoji:"🚴", name:"Vožnja bicikla"}
+    ],
+    activityLogs: [], // {id, date(YYYY-MM-DD), typeId, duration(minutes|null), createdAt}
+  };
+}
+
+function load(){
+  try{
+    const raw = localStorage.getItem(DB_KEY);
+    if(!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    return Object.assign(defaultState(), parsed, {
+      categories: parsed.categories || defaultState().categories,
+      budgetCategories: parsed.budgetCategories || defaultState().budgetCategories,
+    });
+  }catch(e){ return defaultState(); }
+}
+let state = load();
+function save(){ localStorage.setItem(DB_KEY, JSON.stringify(state)); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+/* ===================== TOAST ===================== */
+let toastTimer=null;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),1800);
+}
+
+/* ===================== NAVIGATION ===================== */
+function setView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    n.classList.toggle('active', n.dataset.view===name);
+  });
+  // reset beleske subview when navigating away/in
+  if(name==='beleske'){
+    document.getElementById('beleskeRoot').style.display='';
+    document.getElementById('catDetail').style.display='none';
+    renderCatGrid();
+  }
+  if(name==='danas') renderCurrentDanasSub();
+  if(name==='budzet') renderBudget();
+  if(name==='podsetnici') renderReminders();
+  if(name==='settings') renderSettings();
+}
+document.querySelectorAll('.nav-item').forEach(item=>{
+  item.addEventListener('click', ()=> setView(item.dataset.view));
+});
+
+/* ===================== URGENCY HELPERS ===================== */
+function urgencyClass(due){
+  if(!due) return 'none';
+  const d = new Date(due+"T00:00:00");
+  const t = new Date(todayStr()+"T00:00:00");
+  const diffDays = Math.round((d-t)/86400000);
+  if(diffDays<0) return 'overdue';
+  if(diffDays===0) return 'today';
+  if(diffDays<=3) return 'soon';
+  return 'future';
+}
+function fmtDate(dueStr){
+  const d=new Date(dueStr+"T00:00:00");
+  return d.toLocaleDateString('sr-Latn-RS',{day:'numeric',month:'short'});
+}
+
+/* ===================== QUICK CAPTURE ===================== */
+const captureInput = document.getElementById('captureInput');
+const catRow = document.getElementById('catRow');
+const dueRow = document.getElementById('dueRow');
+let pendingDueForCat = null;
+
+function renderCatRow(){
+  catRow.innerHTML='';
+  state.categories.forEach(c=>{
+    const chip=document.createElement('div');
+    chip.className='cat-chip';
+    chip.innerHTML = `${c.emoji} ${c.name}`;
+    chip.addEventListener('click', ()=> captureToCategory(c.id));
+    catRow.appendChild(chip);
+  });
+  // due-date toggle chip
+  const dueChip=document.createElement('div');
+  dueChip.className='cat-chip due-toggle';
+  dueChip.innerHTML='📅 Sa datumom?';
+  dueChip.addEventListener('click', ()=>{
+    if(!captureInput.value.trim()){ showToast('Upiši nešto prvo'); return; }
+    dueRow.style.display = dueRow.style.display==='none' ? 'flex' : 'none';
+    document.getElementById('dueDateInput').value = todayStr();
+  });
+  catRow.appendChild(dueChip);
+}
+renderCatRow();
+
+function openCatRow(){
+  if(captureInput.value.trim()){
+    catRow.classList.add('show');
+  } else {
+    catRow.classList.remove('show');
+    dueRow.style.display='none';
+  }
+}
+captureInput.addEventListener('input', openCatRow);
+captureInput.addEventListener('keydown', e=>{
+  if(e.key==='Enter'){
+    e.preventDefault();
+    if(captureInput.value.trim()) captureToCategory('inbox');
+  }
+});
+
+function captureToCategory(catId){
+  const text = captureInput.value.trim();
+  if(!text) return;
+  const due = document.getElementById('dueDateInput').value && dueRow.style.display!=='none' ? document.getElementById('dueDateInput').value : null;
+  const note = {
+    id: uid(), catId, text,
+    isTask: !!due,
+    due: due || null,
+    done:false, doneAt:null,
+    subtasks: [],
+    createdAt: Date.now()
+  };
+  state.notes.push(note);
+  save();
+  captureInput.value='';
+  catRow.classList.remove('show');
+  dueRow.style.display='none';
+  showToast(catId==='inbox' ? '📥 Sačuvano u Inbox' : '✓ Sačuvano');
+  refreshAll();
+}
+document.getElementById('confirmDueBtn').addEventListener('click', ()=>{
+  showToast('Datum postavljen — izaberi kategoriju');
+});
+
+document.getElementById('fabAdd').addEventListener('click', ()=>{
+  captureInput.focus();
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+
+/* ===================== DANAS VIEW ===================== */
+function getAllTaskNotes(){
+  // tasks = notes with due date (isTask) or notes flagged isTask, not done unless within 24h grace
+  const now = Date.now();
+  return state.notes.filter(n=>{
+    if(!n.isTask) return false;
+    if(n.done){
+      return n.doneAt && (now - n.doneAt) < 24*3600*1000;
+    }
+    return true;
+  });
+}
+
+function renderDanas(){
+  const list = document.getElementById('danasList');
+  const all = getAllTaskNotes().filter(n=>{
+    if(n.done) return true; // show briefly with strike then disappear
+    if(!n.due) return false;
+    const cls = urgencyClass(n.due);
+    return cls==='overdue' || cls==='today';
+  });
+  // sort: overdue first, then today, undone before done
+  all.sort((a,b)=>{
+    if(a.done!==b.done) return a.done?1:-1;
+    const ua = urgencyClass(a.due), ub = urgencyClass(b.due);
+    const order = {overdue:0,today:1,soon:2,future:3,none:4};
+    return (order[ua]??4) - (order[ub]??4);
+  });
+  list.innerHTML='';
+  if(all.length===0){
+    list.innerHTML = `<div class="empty-state"><span class="emoji">🌿</span><p>Ništa hitno danas. Udahni — sve je pod kontrolom.</p></div>`;
+    return;
+  }
+  all.forEach(n=> list.appendChild(renderTaskCard(n, true)));
+  enableDragSort(list);
+}
+
+function renderTaskCard(n, showCatTag){
+  const card=document.createElement('div');
+  const cls = n.done ? 'none' : urgencyClass(n.due);
+  card.className = `task-card urgency-${cls}`;
+  card.draggable = true;
+  card.dataset.id = n.id;
+
+  const cb = document.createElement('div');
+  cb.className = 'checkbox'+(n.done?' checked':'');
+  cb.innerHTML = `<svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#06281f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  cb.addEventListener('click', ()=> toggleDone(n.id, card));
+  card.appendChild(cb);
+
+  const body=document.createElement('div');
+  body.className='task-body';
+  const txt=document.createElement('div');
+  txt.className='task-text'+(n.done?' done':'');
+  txt.textContent=n.text;
+  body.appendChild(txt);
+
+  const meta=document.createElement('div');
+  meta.className='task-meta';
+  if(n.due){
+    const d=document.createElement('span');
+    d.className='task-due';
+    d.textContent = (cls==='overdue'?'⏰ ':'📅 ')+fmtDate(n.due);
+    meta.appendChild(d);
+  }
+  if(showCatTag){
+    const cat = state.categories.find(c=>c.id===n.catId);
+    if(cat){
+      const tag=document.createElement('span');
+      tag.className='task-cat-tag';
+      tag.textContent = cat.emoji+' '+cat.name;
+      meta.appendChild(tag);
+    }
+  }
+  body.appendChild(meta);
+
+  if(n.subtasks && n.subtasks.length){
+    const sl=document.createElement('div');
+    sl.className='subtask-list';
+    n.subtasks.forEach(st=>{
+      const row=document.createElement('div');
+      row.className='subtask-row';
+      const scb=document.createElement('div');
+      scb.className='checkbox'+(st.done?' checked':'');
+      scb.innerHTML=`<svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#06281f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      scb.addEventListener('click', ()=>{
+        st.done=!st.done; save(); refreshAll();
+      });
+      row.appendChild(scb);
+      const stxt=document.createElement('div');
+      stxt.className='task-text'+(st.done?' done':'');
+      stxt.textContent=st.text;
+      row.appendChild(stxt);
+      sl.appendChild(row);
+    });
+    body.appendChild(sl);
+  }
+  const addSub=document.createElement('div');
+  addSub.className='add-subtask';
+  addSub.textContent='+ Dodaj pod-zadatak';
+  addSub.addEventListener('click', ()=> promptAddSubtask(n.id));
+  body.appendChild(addSub);
+  card.appendChild(body);
+
+  const del=document.createElement('div');
+  del.className='task-del';
+  del.textContent='×';
+  del.addEventListener('click', ()=>{
+    state.notes = state.notes.filter(x=>x.id!==n.id);
+    save(); refreshAll();
+  });
+  card.appendChild(del);
+
+  return card;
+}
+
+function promptAddSubtask(noteId){
+  openModal(`
+    <h3>Novi pod-zadatak</h3>
+    <label>Tekst</label>
+    <input type="text" id="subtaskText" placeholder="npr. Pozvati banku">
+    <div class="modal-actions">
+      <button class="btn secondary" id="cancelSubtask">Otkaži</button>
+      <button class="btn" id="saveSubtask">Sačuvaj</button>
+    </div>
+  `);
+  document.getElementById('cancelSubtask').onclick = closeModal;
+  document.getElementById('saveSubtask').onclick = ()=>{
+    const text = document.getElementById('subtaskText').value.trim();
+    if(!text){ showToast('Upiši tekst'); return; }
+    const n = state.notes.find(x=>x.id===noteId);
+    if(n){
+      n.subtasks = n.subtasks || [];
+      n.subtasks.push({id:uid(), text, done:false});
+      save();
+    }
+    closeModal();
+    refreshAll();
+  };
+  setTimeout(()=> document.getElementById('subtaskText')?.focus(), 50);
+}
+
+function toggleDone(id, cardEl){
+  const n = state.notes.find(x=>x.id===id);
+  if(!n) return;
+  n.done = !n.done;
+  n.doneAt = n.done ? Date.now() : null;
+  save();
+  if(n.done && cardEl){
+    cardEl.classList.add('completing');
+    setTimeout(refreshAll, 380);
+  } else {
+    refreshAll();
+  }
+}
+
+/* drag & drop reorder (simple manual reorder of state.notes array order for tasks shown) */
+function enableDragSort(container){
+  let dragEl=null;
+  container.querySelectorAll('.task-card').forEach(card=>{
+    card.addEventListener('dragstart', ()=>{ dragEl=card; card.classList.add('dragging'); });
+    card.addEventListener('dragend', ()=>{ card.classList.remove('dragging'); reorderFromDOM(container); });
+    card.addEventListener('dragover', e=>{
+      e.preventDefault();
+      const after = getDragAfterElement(container, e.clientY);
+      if(after==null) container.appendChild(dragEl);
+      else container.insertBefore(dragEl, after);
+    });
+  });
+}
+function getDragAfterElement(container, y){
+  const els=[...container.querySelectorAll('.task-card:not(.dragging)')];
+  return els.reduce((closest,child)=>{
+    const box=child.getBoundingClientRect();
+    const offset = y - box.top - box.height/2;
+    if(offset<0 && offset>closest.offset) return {offset, element:child};
+    return closest;
+  }, {offset:-Infinity}).element;
+}
+function reorderFromDOM(container){
+  const ids=[...container.querySelectorAll('.task-card')].map(c=>c.dataset.id);
+  const reordered=[];
+  ids.forEach(id=>{
+    const idx = state.notes.findIndex(n=>n.id===id);
+    if(idx>-1) reordered.push(state.notes.splice(idx,1)[0]);
+  });
+  state.notes = [...reordered, ...state.notes];
+  save();
+}
+
+/* ===================== DATE HELPERS (week/month/year views) ===================== */
+function ymd(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function parseYMD(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+function addDaysStr(s,n){ const d=parseYMD(s); d.setDate(d.getDate()+n); return ymd(d); }
+function mondayStr(dateObj){
+  const d=new Date(dateObj);
+  const day=(d.getDay()+6)%7;
+  d.setDate(d.getDate()-day);
+  return ymd(d);
+}
+
+/* ===================== DANAS SUB-VIEW TOGGLE ===================== */
+let currentDanasSub = 'dan';
+let currentWeekStart = mondayStr(new Date());
+let currentCalMonth = todayStr().slice(0,7);
+let selectedCalDay = null;
+let currentYear = new Date().getFullYear();
+
+document.getElementById('danasToggle').addEventListener('click', e=>{
+  const btn = e.target.closest('.toggle-btn');
+  if(!btn) return;
+  setDanasSubview(btn.dataset.sub);
+});
+function setDanasSubview(sub){
+  currentDanasSub = sub;
+  document.querySelectorAll('#danasToggle .toggle-btn').forEach(b=> b.classList.toggle('active', b.dataset.sub===sub));
+  document.querySelectorAll('.danas-sub').forEach(s=> s.classList.toggle('active', s.id==='sub-'+sub));
+  renderCurrentDanasSub();
+}
+function renderCurrentDanasSub(){
+  if(currentDanasSub==='dan'){ renderDanas(); renderActivitySection(); }
+  else if(currentDanasSub==='nedelja') renderWeekView();
+  else if(currentDanasSub==='mesec') renderMonthView();
+  else if(currentDanasSub==='godina') renderYearView();
+}
+
+/* ===================== NEDELJNI PRIKAZ (WEEK VIEW) ===================== */
+function renderWeekView(){
+  const startD = parseYMD(currentWeekStart);
+  const endD = parseYMD(addDaysStr(currentWeekStart,6));
+  document.getElementById('weekLabel').textContent =
+    `${startD.toLocaleDateString('sr-Latn-RS',{day:'numeric',month:'short'})} – ${endD.toLocaleDateString('sr-Latn-RS',{day:'numeric',month:'short'})}`;
+  const grid = document.getElementById('weekGrid');
+  grid.innerHTML='';
+  const dayNames=['Ponedeljak','Utorak','Sreda','Četvrtak','Petak','Subota','Nedelja'];
+  const today = todayStr();
+  for(let i=0;i<7;i++){
+    const dateStr = addDaysStr(currentWeekStart, i);
+    const d = parseYMD(dateStr);
+    const card=document.createElement('div');
+    card.className='week-day-card'+(dateStr===today?' today':'');
+    const header=document.createElement('div');
+    header.className='week-day-header';
+    header.innerHTML = `<span class="dname">${dayNames[i]}${dateStr===today?' · danas':''}</span><span class="ddate">${d.toLocaleDateString('sr-Latn-RS',{day:'numeric',month:'short'})}</span>`;
+    card.appendChild(header);
+    const tasks = state.notes.filter(n=> n.isTask && n.due===dateStr && !n.done);
+    if(tasks.length===0){
+      const empty=document.createElement('div');
+      empty.className='day-empty';
+      empty.textContent='Nema zadataka.';
+      card.appendChild(empty);
+    } else {
+      tasks.forEach(n=> card.appendChild(renderTaskCard(n, true)));
+    }
+    const addBtn=document.createElement('div');
+    addBtn.className='week-add-btn';
+    addBtn.textContent='+ Dodaj zadatak';
+    addBtn.addEventListener('click', ()=> promptAddTaskForDate(dateStr));
+    card.appendChild(addBtn);
+    grid.appendChild(card);
+  }
+}
+document.getElementById('weekPrev').addEventListener('click', ()=>{ currentWeekStart=addDaysStr(currentWeekStart,-7); renderWeekView(); });
+document.getElementById('weekNext').addEventListener('click', ()=>{ currentWeekStart=addDaysStr(currentWeekStart,7); renderWeekView(); });
+
+function promptAddTaskForDate(dateStr){
+  const catOptions = state.categories.map(c=>`<option value="${c.id}">${c.emoji} ${c.name}</option>`).join('');
+  openModal(`
+    <h3>Novi zadatak — ${fmtDate(dateStr)}</h3>
+    <label>Tekst</label>
+    <input type="text" id="taskDateText" placeholder="npr. Zakazati pregled">
+    <label>Kategorija</label>
+    <select id="taskDateCat">${catOptions}</select>
+    <div class="modal-actions">
+      <button class="btn secondary" id="cancelTaskDate">Otkaži</button>
+      <button class="btn" id="saveTaskDate">Sačuvaj</button>
+    </div>
+  `);
+  document.getElementById('cancelTaskDate').onclick = closeModal;
+  document.getElementById('saveTaskDate').onclick = ()=>{
+    const text = document.getElementById('taskDateText').value.trim();
+    if(!text){ showToast('Upiši tekst'); return; }
+    const catId = document.getElementById('taskDateCat').value;
+    state.notes.push({id:uid(), catId, text, isTask:true, due:dateStr, done:false, doneAt:null, subtasks:[], createdAt:Date.now()});
+    save(); closeModal(); showToast('✓ Zadatak dodat'); refreshAll();
+  };
+  setTimeout(()=> document.getElementById('taskDateText')?.focus(), 50);
+}
+
+/* ===================== MESEČNI PRIKAZ (MONTH CALENDAR VIEW) ===================== */
+function renderMonthView(){
+  document.getElementById('calMonthLabel').textContent = monthLabel(currentCalMonth);
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML='';
+  const weekdayNames=['Pon','Uto','Sre','Čet','Pet','Sub','Ned'];
+  weekdayNames.forEach(w=>{
+    const h=document.createElement('div');
+    h.className='cal-weekday';
+    h.textContent=w;
+    grid.appendChild(h);
+  });
+  const [y,m] = currentCalMonth.split('-').map(Number);
+  const firstOfMonth = new Date(y, m-1, 1);
+  const startOffset = (firstOfMonth.getDay()+6)%7;
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const prevMonthDays = new Date(y, m-1, 0).getDate();
+  const today = todayStr();
+  for(let i=0;i<startOffset;i++){
+    const dayNum = prevMonthDays - startOffset + i + 1;
+    const cell=document.createElement('div');
+    cell.className='cal-day other-month';
+    cell.innerHTML=`<span>${dayNum}</span>`;
+    grid.appendChild(cell);
+  }
+  for(let day=1; day<=daysInMonth; day++){
+    const dateStr = `${y}-${String(m).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const cell=document.createElement('div');
+    cell.className='cal-day'+(dateStr===today?' today':'')+(dateStr===selectedCalDay?' selected':'');
+    const tasksForDay = state.notes.filter(n=> n.isTask && n.due===dateStr && !n.done);
+    let dotsHtml='';
+    if(tasksForDay.length>0){
+      const urgencies = [...new Set(tasksForDay.map(n=>urgencyClass(n.due)))].slice(0,4);
+      dotsHtml = `<div class="dot-row">${urgencies.map(u=>`<span class="dot ${u}"></span>`).join('')}</div>`;
+    }
+    cell.innerHTML = `<span>${day}</span>${dotsHtml}`;
+    cell.addEventListener('click', ()=>{ selectedCalDay=dateStr; renderMonthView(); });
+    grid.appendChild(cell);
+  }
+  renderActivityHeatmap();
+  if(selectedCalDay && selectedCalDay.slice(0,7)===currentCalMonth){
+    renderCalDayDetail();
+  } else {
+    document.getElementById('calDayDetail').innerHTML='';
+  }
+}
+document.getElementById('calMonthPrev').addEventListener('click', ()=>{ shiftCalMonth(-1); renderMonthView(); });
+document.getElementById('calMonthNext').addEventListener('click', ()=>{ shiftCalMonth(1); renderMonthView(); });
+function shiftCalMonth(delta){
+  const [y,m]=currentCalMonth.split('-').map(Number);
+  const d=new Date(y, m-1+delta, 1);
+  currentCalMonth = d.toISOString().slice(0,7);
+  selectedCalDay = null;
+}
+function renderCalDayDetail(){
+  const detail = document.getElementById('calDayDetail');
+  detail.innerHTML='';
+  if(!selectedCalDay) return;
+  const tasks = state.notes.filter(n=> n.isTask && n.due===selectedCalDay && !n.done);
+  const heading=document.createElement('div');
+  heading.className='section-title';
+  heading.textContent = fmtDate(selectedCalDay);
+  detail.appendChild(heading);
+  if(tasks.length===0){
+    const empty=document.createElement('div');
+    empty.className='day-empty';
+    empty.textContent='Nema zadataka za ovaj dan.';
+    detail.appendChild(empty);
+  } else {
+    tasks.forEach(n=> detail.appendChild(renderTaskCard(n,true)));
+  }
+  const addBtn=document.createElement('div');
+  addBtn.className='week-add-btn';
+  addBtn.textContent='+ Dodaj zadatak za ovaj dan';
+  addBtn.addEventListener('click', ()=> promptAddTaskForDate(selectedCalDay));
+  detail.appendChild(addBtn);
+}
+
+/* ===================== GODIŠNJI PRIKAZ (YEAR VIEW) ===================== */
+function renderYearView(){
+  document.getElementById('yearLabel').textContent = String(currentYear);
+  const grid = document.getElementById('yearGrid');
+  grid.innerHTML='';
+  const monthNames=['Januar','Februar','Mart','April','Maj','Jun','Jul','Avgust','Septembar','Oktobar','Novembar','Decembar'];
+  const todayYM = todayStr().slice(0,7);
+  for(let mIdx=0; mIdx<12; mIdx++){
+    const mm = String(mIdx+1).padStart(2,'0');
+    const ym = `${currentYear}-${mm}`;
+    const allForMonth = state.notes.filter(n=> n.isTask && n.due && n.due.slice(0,7)===ym);
+    const doneCount = allForMonth.filter(n=>n.done).length;
+    const totalCount = allForMonth.length;
+    const rate = totalCount>0 ? Math.round((doneCount/totalCount)*100) : null;
+    const hasOverdue = allForMonth.some(n=> !n.done && urgencyClass(n.due)==='overdue');
+    const card=document.createElement('div');
+    card.className='month-card'+(hasOverdue?' has-overdue':'');
+    card.innerHTML = `
+      ${hasOverdue?'<span class="overdue-flag">⏰</span>':''}
+      <div class="mname">${monthNames[mIdx]}${ym===todayYM?' · sada':''}</div>
+      <div class="mstats">${totalCount} zadataka${rate!==null?` · ${rate}% završeno`:''}</div>
+    `;
+    card.addEventListener('click', ()=>{
+      currentCalMonth = ym;
+      selectedCalDay = null;
+      setDanasSubview('mesec');
+    });
+    grid.appendChild(card);
+  }
+}
+document.getElementById('yearPrev').addEventListener('click', ()=>{ currentYear--; renderYearView(); });
+document.getElementById('yearNext').addEventListener('click', ()=>{ currentYear++; renderYearView(); });
+
+/* ===================== FIZIČKA AKTIVNOST (ACTIVITY TRACKING) ===================== */
+function renderActivitySection(){
+  const root = document.getElementById('activitySection');
+  if(!root) return;
+  root.innerHTML='';
+  const today = todayStr();
+
+  const chipRow=document.createElement('div');
+  chipRow.className='activity-chip-row';
+  state.activityTypes.forEach(t=>{
+    const loggedToday = state.activityLogs.some(l=> l.date===today && l.typeId===t.id);
+    const chip=document.createElement('div');
+    chip.className='activity-chip'+(loggedToday?' logged-today':'');
+    chip.innerHTML = `${t.emoji} ${t.name}`;
+    chip.addEventListener('click', ()=> logActivity(t.id));
+    chipRow.appendChild(chip);
+  });
+  const addChip=document.createElement('div');
+  addChip.className='activity-chip activity-add-chip';
+  addChip.textContent='+ Novi tip';
+  addChip.addEventListener('click', promptAddActivityType);
+  chipRow.appendChild(addChip);
+  root.appendChild(chipRow);
+
+  const todaysLogs = state.activityLogs.filter(l=>l.date===today);
+  if(todaysLogs.length>0){
+    const list=document.createElement('div');
+    list.className='activity-log-list';
+    todaysLogs.forEach(l=>{
+      const t = state.activityTypes.find(x=>x.id===l.typeId);
+      const row=document.createElement('div');
+      row.className='activity-log-row';
+      row.innerHTML = `<span>${t?t.emoji+' '+t.name:'Aktivnost'}${l.duration?` · ${l.duration} min`:''}</span><span class="task-del" style="margin-left:0;">×</span>`;
+      row.querySelector('.task-del').addEventListener('click', ()=>{
+        state.activityLogs = state.activityLogs.filter(x=>x.id!==l.id);
+        save(); renderActivitySection();
+      });
+      list.appendChild(row);
+    });
+    root.appendChild(list);
+  }
+
+  const streakRow=document.createElement('div');
+  streakRow.className='streak-row';
+  const dayLetters=['P','U','S','Č','P','S','N'];
+  const weekStart = mondayStr(new Date());
+  for(let i=0;i<7;i++){
+    const dStr = addDaysStr(weekStart, i);
+    const active = state.activityLogs.some(l=>l.date===dStr);
+    const cell=document.createElement('div');
+    cell.className='streak-day';
+    cell.innerHTML = `<div class="streak-dot${active?' active':''}">${active?'🔥':''}</div>${dayLetters[i]}`;
+    streakRow.appendChild(cell);
+  }
+  root.appendChild(streakRow);
+}
+function logActivity(typeId){
+  const today = todayStr();
+  const existing = state.activityLogs.find(l=>l.date===today && l.typeId===typeId);
+  if(existing){
+    state.activityLogs = state.activityLogs.filter(l=>l.id!==existing.id);
+    save(); renderActivitySection();
+    showToast('Uklonjeno');
+    return;
+  }
+  promptActivityDuration(typeId);
+}
+function promptActivityDuration(typeId){
+  const t = state.activityTypes.find(x=>x.id===typeId);
+  openModal(`
+    <h3>${t.emoji} ${t.name}</h3>
+    <label>Trajanje u minutima (opciono)</label>
+    <input type="number" id="activityDuration" placeholder="npr. 30">
+    <div class="modal-actions">
+      <button class="btn secondary" id="skipDuration">Bez trajanja</button>
+      <button class="btn" id="saveDuration">Sačuvaj</button>
+    </div>
+  `);
+  const finish = (duration)=>{
+    state.activityLogs.push({id:uid(), date:todayStr(), typeId, duration: duration||null, createdAt:Date.now()});
+    save(); closeModal(); refreshAll();
+    showToast('💪 Zabeleženo');
+  };
+  document.getElementById('skipDuration').onclick = ()=> finish(null);
+  document.getElementById('saveDuration').onclick = ()=>{
+    const v = Number(document.getElementById('activityDuration').value)||null;
+    finish(v);
+  };
+  setTimeout(()=> document.getElementById('activityDuration')?.focus(), 50);
+}
+function promptAddActivityType(){
+  openModal(`
+    <h3>Novi tip aktivnosti</h3>
+    <label>Emoji</label>
+    <input type="text" id="newActEmoji" placeholder="🏃" maxlength="4">
+    <label>Naziv</label>
+    <input type="text" id="newActName" placeholder="npr. Plivanje">
+    <div class="modal-actions">
+      <button class="btn secondary" id="cancelAct">Otkaži</button>
+      <button class="btn" id="saveAct">Sačuvaj</button>
+    </div>
+  `);
+  document.getElementById('cancelAct').onclick = closeModal;
+  document.getElementById('saveAct').onclick = ()=>{
+    const name = document.getElementById('newActName').value.trim();
+    if(!name){ showToast('Upiši naziv'); return; }
+    const emoji = document.getElementById('newActEmoji').value.trim() || '🏃';
+    state.activityTypes.push({id:uid(), emoji, name});
+    save(); closeModal(); renderActivitySection();
+  };
+}
+function renderActivityHeatmap(){
+  const root = document.getElementById('activityHeatmap');
+  if(!root) return;
+  root.innerHTML='';
+  const [y,m]=currentCalMonth.split('-').map(Number);
+  const daysInMonth = new Date(y,m,0).getDate();
+  const grid=document.createElement('div');
+  grid.className='heatmap-grid';
+  for(let day=1; day<=daysInMonth; day++){
+    const dateStr = `${y}-${String(m).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const count = state.activityLogs.filter(l=>l.date===dateStr).length;
+    const cell=document.createElement('div');
+    let lvl='';
+    if(count>=3) lvl='lvl3'; else if(count===2) lvl='lvl2'; else if(count===1) lvl='lvl1';
+    cell.className='heatmap-cell'+(lvl?(' '+lvl):'');
+    cell.title=`${dateStr}: ${count} aktivnosti`;
+    grid.appendChild(cell);
+  }
+  root.appendChild(grid);
+}
+
+/* ===================== BELESKE VIEW ===================== */
+function renderCatGrid(){
+  const grid=document.getElementById('catGrid');
+  grid.innerHTML='';
+  state.categories.filter(c=>c.id!=='inbox').forEach(c=>{
+    grid.appendChild(catCardEl(c));
+  });
+  // update inbox badge
+  const inboxCount = state.notes.filter(n=>n.catId==='inbox' && !n.done).length;
+  const badge = document.getElementById('inboxBadge');
+  badge.textContent = `📥 Inbox (${inboxCount})`;
+  badge.classList.toggle('has-items', inboxCount>0);
+  badge.onclick = ()=> openCategory('inbox');
+}
+function catCardEl(c){
+  const count = state.notes.filter(n=>n.catId===c.id && !n.done).length;
+  const card=document.createElement('div');
+  card.className='cat-card';
+  card.innerHTML = `<div class="emoji">${c.emoji}</div><div class="name">${c.name}</div><div class="count">${count} stavki</div>`;
+  card.addEventListener('click', ()=> openCategory(c.id));
+  return card;
+}
+let currentCat = null;
+function openCategory(catId){
+  currentCat = catId;
+  document.getElementById('beleskeRoot').style.display='none';
+  document.getElementById('catDetail').style.display='block';
+  const cat = state.categories.find(c=>c.id===catId);
+  document.getElementById('catDetailTitle').textContent = `${cat.emoji} ${cat.name}`;
+  renderCatDetail();
+}
+document.getElementById('catBack').addEventListener('click', ()=>{
+  document.getElementById('beleskeRoot').style.display='';
+  document.getElementById('catDetail').style.display='none';
+  renderCatGrid();
+});
+function renderCatDetail(){
+  const listEl = document.getElementById('catDetailList');
+  const empty = document.getElementById('catEmptyState');
+  const items = state.notes.filter(n=>n.catId===currentCat && !n.done)
+    .sort((a,b)=>b.createdAt-a.createdAt);
+  listEl.innerHTML='';
+  if(items.length===0){
+    empty.style.display='block';
+  } else {
+    empty.style.display='none';
+    items.forEach(n=>{
+      if(n.isTask || n.due){
+        listEl.appendChild(renderTaskCard(n,false));
+      } else {
+        listEl.appendChild(renderPlainNote(n));
+      }
+    });
+  }
+}
+function renderPlainNote(n){
+  const card=document.createElement('div');
+  card.className='task-card urgency-none';
+  card.style.cursor='default';
+  const body=document.createElement('div');
+  body.className='task-body';
+  body.innerHTML = `<div class="task-text">${escapeHtml(n.text)}</div>`;
+  card.appendChild(body);
+  const del=document.createElement('div');
+  del.className='task-del';
+  del.textContent='×';
+  del.addEventListener('click', ()=>{
+    state.notes = state.notes.filter(x=>x.id!==n.id);
+    save(); refreshAll();
+  });
+  card.appendChild(del);
+  return card;
+}
+function escapeHtml(s){
+  const d=document.createElement('div'); d.textContent=s; return d.innerHTML;
+}
+
+/* ===================== BUDGET ===================== */
+let currentMonth = new Date().toISOString().slice(0,7); // YYYY-MM
+
+function monthLabel(m){
+  const [y,mo]=m.split('-');
+  const d=new Date(y, mo-1, 1);
+  return d.toLocaleDateString('sr-Latn-RS',{month:'long',year:'numeric'});
+}
+document.getElementById('monthPrev').addEventListener('click', ()=>{
+  shiftMonth(-1); renderBudget();
+});
+document.getElementById('monthNext').addEventListener('click', ()=>{
+  shiftMonth(1); renderBudget();
+});
+function shiftMonth(delta){
+  const [y,m]=currentMonth.split('-').map(Number);
+  const d=new Date(y, m-1+delta, 1);
+  currentMonth = d.toISOString().slice(0,7);
+}
+
+function txForMonth(m){ return state.transactions.filter(t=>t.month===m); }
+
+function renderBudget(){
+  document.getElementById('monthLabel').textContent = monthLabel(currentMonth);
+  const txs = txForMonth(currentMonth);
+  const totalSpent = txs.reduce((s,t)=>s+t.amount,0);
+  const totalLimit = state.budgetCategories.reduce((s,c)=>s+(c.limit||0),0);
+  let biggest = {name:'—', amt:0};
+  state.budgetCategories.forEach(c=>{
+    const amt = txs.filter(t=>t.catId===c.id).reduce((s,t)=>s+t.amount,0);
+    if(amt>biggest.amt) biggest={name:c.name, amt};
+  });
+  const summary=document.getElementById('budgetSummary');
+  summary.innerHTML = `
+    <div class="big">${totalSpent.toLocaleString('sr-Latn-RS')} RSD</div>
+    <div class="row"><span>Preostalo</span><span>${(totalLimit-totalSpent).toLocaleString('sr-Latn-RS')} RSD</span></div>
+    <div class="row"><span>Najviše potrošeno</span><span>${biggest.name} (${biggest.amt.toLocaleString('sr-Latn-RS')})</span></div>
+  `;
+  const catList=document.getElementById('budgetCatList');
+  catList.innerHTML='';
+  state.budgetCategories.forEach(c=>{
+    const spent = txs.filter(t=>t.catId===c.id).reduce((s,t)=>s+t.amount,0);
+    const limit = c.limit||0;
+    const pct = limit>0 ? Math.min(100,(spent/limit)*100) : (spent>0?100:0);
+    let fillClass='';
+    if(limit>0){
+      if(spent/limit>=1) fillClass='over';
+      else if(spent/limit>=0.75) fillClass='warn';
+    }
+    const div=document.createElement('div');
+    div.className='budget-cat';
+    div.innerHTML = `
+      <div class="budget-cat-top">
+        <div class="name">${c.emoji} ${c.name}</div>
+        <div class="nums">${spent.toLocaleString('sr-Latn-RS')} / ${limit.toLocaleString('sr-Latn-RS')}</div>
+      </div>
+      <div class="progress-track"><div class="progress-fill ${fillClass}" style="width:${pct}%"></div></div>
+      <div class="edit-limit" data-cat="${c.id}">Izmeni limit</div>
+    `;
+    div.querySelector('.edit-limit').addEventListener('click', ()=> editLimit(c.id));
+    catList.appendChild(div);
+  });
+  document.getElementById('csvReviewSection').style.display='none';
+}
+
+function editLimit(catId){
+  const c = state.budgetCategories.find(x=>x.id===catId);
+  openModal(`
+    <h3>Limit: ${c.emoji} ${c.name}</h3>
+    <label>Mesečni limit (RSD)</label>
+    <input type="number" id="limitInput" value="${c.limit||0}">
+    <div class="modal-actions">
+      <button class="btn secondary" id="cancelLimit">Otkaži</button>
+      <button class="btn" id="saveLimit">Sačuvaj</button>
+    </div>
+  `);
+  document.getElementById('cancelLimit').onclick = closeModal;
+  document.getElementById('saveLimit').onclick = ()=>{
+    c.limit = Number(document.getElementById('limitInput').value)||0;
+    save(); closeModal(); renderBudget();
+  };
+}
+
+// Quick spend: "kafa 350"
+document.getElementById('quickSpendBtn').addEventListener('click', quickSpend);
+document.getElementById('quickSpendInput').addEventListener('keydown', e=>{ if(e.key==='Enter') quickSpend(); });
+function quickSpend(){
+  const val = document.getElementById('quickSpendInput').value.trim();
+  if(!val) return;
+  const match = val.match(/^(.*?)(\d+(?:[.,]\d+)?)\s*$/);
+  if(!match){ showToast('Format: opis i iznos, npr. "kafa 350"'); return; }
+  const desc = match[1].trim() || 'Trošak';
+  const amount = parseFloat(match[2].replace(',','.'));
+  document.getElementById('quickSpendInput').value='';
+  pickCategoryForTx(desc, amount, currentMonth, todayStr());
+}
+function pickCategoryForTx(desc, amount, month, date){
+  const guess = guessCategory(desc);
+  const options = state.budgetCategories.map(c=>`<option value="${c.id}" ${c.id===guess?'selected':''}>${c.emoji} ${c.name}</option>`).join('');
+  openModal(`
+    <h3>${escapeHtml(desc)} — ${amount.toLocaleString('sr-Latn-RS')} RSD</h3>
+    <label>Kategorija</label>
+    <select id="txCatSelect">${options}</select>
+    <div class="modal-actions">
+      <button class="btn secondary" id="cancelTx">Otkaži</button>
+      <button class="btn" id="saveTx">Sačuvaj</button>
+    </div>
+  `);
+  document.getElementById('cancelTx').onclick = closeModal;
+  document.getElementById('saveTx').onclick = ()=>{
+    const catId = document.getElementById('txCatSelect').value;
+    state.transactions.push({id:uid(), date, desc, amount, catId, month});
+    rememberKeyword(desc, catId);
+    save(); closeModal(); renderBudget();
+    showToast('💰 Trošak dodat');
+  };
+}
+function rememberKeyword(desc, catId){
+  const words = desc.toUpperCase().split(/\s+/).filter(w=>w.length>=3);
+  words.forEach(w=> state.keywordMap[w]=catId);
+  save();
+}
+function guessCategory(desc){
+  const upper = desc.toUpperCase();
+  for(const kw in state.keywordMap){
+    if(upper.includes(kw)) return state.keywordMap[kw];
+  }
+  return state.budgetCategories[0].id;
+}
+
+/* CSV import */
+document.getElementById('csvImportBtn').addEventListener('click', ()=>{
+  document.getElementById('csvFileInput').click();
+});
+document.getElementById('csvFileInput').addEventListener('change', e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=> parseCsv(reader.result);
+  reader.readAsText(file, 'utf-8');
+  e.target.value='';
+});
+let pendingCsvRows = [];
+function parseCsv(text){
+  const lines = text.split(/\r?\n/).filter(l=>l.trim().length>0);
+  if(lines.length===0) return;
+  const delim = lines[0].includes(';') ? ';' : ',';
+  let startIdx = 0;
+  // skip header row heuristically
+  if(/[a-zA-Z]/.test(lines[0]) && !/\d{2,4}-\d{2}-\d{2,4}/.test(lines[0])) startIdx=1;
+  pendingCsvRows = [];
+  for(let i=startIdx;i<lines.length;i++){
+    const cols = lines[i].split(delim).map(c=>c.replace(/^"|"$/g,'').trim());
+    if(cols.length<2) continue;
+    // try to find a date-like col, a description-like col, and a numeric amount col
+    let date=null, desc=null, amount=null;
+    const isDateLike = c => /^\d{4}-\d{2}-\d{2}/.test(c) || /^\d{1,2}[./]\d{1,2}[./]\d{2,4}$/.test(c);
+    cols.forEach(c=>{
+      if(!date && /^\d{4}-\d{2}-\d{2}/.test(c)) date=c.slice(0,10);
+      else if(!date && /^\d{1,2}[./]\d{1,2}[./]\d{2,4}$/.test(c)){
+        const parts=c.split(/[./]/);
+        date = `${parts[2].length===2?'20'+parts[2]:parts[2]}-${parts[1].padStart(2,'0')}-${parts[0].padStart(2,'0')}`;
+      }
+    });
+    cols.forEach(c=>{
+      if(amount!==null || isDateLike(c)) return;
+      const num = parseFloat(c.replace(/\./g,'').replace(',','.'));
+      if(!isNaN(num) && /^-?[\d.,]+$/.test(c)) amount = Math.abs(num);
+    });
+    desc = cols.find(c=> !/^-?[\d.,]+$/.test(c) && !isDateLike(c)) || 'Transakcija';
+    if(amount===null) continue;
+    pendingCsvRows.push({id:uid(), date: date||todayStr(), desc, amount, catId: guessCategory(desc)});
+  }
+  if(pendingCsvRows.length===0){ showToast('Nije pronađena nijedna transakcija'); return; }
+  renderCsvReview();
+}
+function renderCsvReview(){
+  const section = document.getElementById('csvReviewSection');
+  const list = document.getElementById('csvReviewList');
+  section.style.display='block';
+  list.innerHTML='';
+  pendingCsvRows.forEach(row=>{
+    const div=document.createElement('div');
+    div.className='tx-row';
+    const options = state.budgetCategories.map(c=>`<option value="${c.id}" ${c.id===row.catId?'selected':''}>${c.emoji} ${c.name}</option>`).join('');
+    div.innerHTML = `
+      <div class="desc">${escapeHtml(row.desc)}<br><small style="color:var(--text-dim)">${row.date}</small></div>
+      <div class="amt">${row.amount.toLocaleString('sr-Latn-RS')}</div>
+      <select data-id="${row.id}">${options}</select>
+    `;
+    div.querySelector('select').addEventListener('change', e=>{
+      row.catId = e.target.value;
+    });
+    list.appendChild(div);
+  });
+}
+document.getElementById('csvConfirmBtn').addEventListener('click', ()=>{
+  pendingCsvRows.forEach(row=>{
+    state.transactions.push({id:row.id, date:row.date, desc:row.desc, amount:row.amount, catId:row.catId, month: row.date.slice(0,7)});
+    rememberKeyword(row.desc, row.catId);
+  });
+  save();
+  pendingCsvRows=[];
+  document.getElementById('csvReviewSection').style.display='none';
+  showToast('✅ Transakcije uvezene');
+  renderBudget();
+});
+
+/* ===================== REMINDERS ===================== */
+function renderReminders(){
+  const list = document.getElementById('remindersList');
+  list.innerHTML='';
+  const sorted = [...state.reminders].sort((a,b)=> a.date.localeCompare(b.date));
+  if(sorted.length===0){
+    list.innerHTML = `<div class="empty-state"><span class="emoji">🔔</span><p>Nema podsetnika. Dodaj kad nešto ne želiš da zaboraviš.</p></div>`;
+  } else {
+    sorted.forEach(r=> list.appendChild(reminderCardEl(r)));
+  }
+  const addBtn=document.createElement('button');
+  addBtn.className='btn'; addBtn.style.width='100%'; addBtn.style.marginTop='10px';
+  addBtn.textContent='+ Novi podsetnik';
+  addBtn.addEventListener('click', openAddReminderModal);
+  list.appendChild(addBtn);
+}
+function reminderCardEl(r){
+  const cls = urgencyClass(r.date);
+  const div=document.createElement('div');
+  div.className=`reminder-card urgency-${cls}`;
+  div.innerHTML = `
+    <div class="reminder-top">
+      <div>
+        <div class="reminder-title">${escapeHtml(r.title)}</div>
+        <div class="reminder-date">📅 ${fmtDate(r.date)} ${r.recur!=='none'?`<span class="recur-tag">🔁 ${recurLabel(r.recur)}</span>`:''}</div>
+        ${r.note?`<div class="reminder-note">${escapeHtml(r.note)}</div>`:''}
+      </div>
+      <div class="task-del" style="margin-left:0;">×</div>
+    </div>
+  `;
+  div.querySelector('.task-del').addEventListener('click', ()=>{
+    state.reminders = state.reminders.filter(x=>x.id!==r.id);
+    save(); renderReminders();
+  });
+  return div;
+}
+function recurLabel(r){
+  return {daily:'Dnevno', weekly:'Nedeljno', monthly:'Mesečno'}[r] || '';
+}
+function openAddReminderModal(){
+  openModal(`
+    <h3>Novi podsetnik</h3>
+    <label>Naziv</label>
+    <input type="text" id="remTitle" placeholder="npr. Plati račun za struju">
+    <label>Datum</label>
+    <input type="date" id="remDate" value="${todayStr()}">
+    <label>Beleška (opciono)</label>
+    <textarea id="remNote" rows="2"></textarea>
+    <label>Ponavljanje</label>
+    <select id="remRecur">
+      <option value="none">Jednom</option>
+      <option value="daily">Dnevno</option>
+      <option value="weekly">Nedeljno</option>
+      <option value="monthly">Mesečno</option>
+    </select>
+    <div class="modal-actions">
+      <button class="btn secondary" id="cancelRem">Otkaži</button>
+      <button class="btn" id="saveRem">Sačuvaj</button>
+    </div>
+  `);
+  document.getElementById('cancelRem').onclick = closeModal;
+  document.getElementById('saveRem').onclick = ()=>{
+    const title = document.getElementById('remTitle').value.trim();
+    if(!title){ showToast('Upiši naziv'); return; }
+    state.reminders.push({
+      id: uid(),
+      title,
+      date: document.getElementById('remDate').value || todayStr(),
+      note: document.getElementById('remNote').value.trim(),
+      recur: document.getElementById('remRecur').value,
+      notified:false
+    });
+    save(); closeModal(); renderReminders();
+    showToast('⏰ Podsetnik dodat');
+  };
+}
+
+function advanceRecurring(){
+  const today = todayStr();
+  let changed=false;
+  state.reminders.forEach(r=>{
+    if(r.recur==='none') return;
+    while(r.date < today){
+      const d=new Date(r.date+"T00:00:00");
+      if(r.recur==='daily') d.setDate(d.getDate()+1);
+      else if(r.recur==='weekly') d.setDate(d.getDate()+7);
+      else if(r.recur==='monthly') d.setMonth(d.getMonth()+1);
+      r.date = d.toISOString().slice(0,10);
+      changed=true;
+    }
+  });
+  if(changed) save();
+}
+
+/* notifications */
+document.getElementById('notifBtn').addEventListener('click', ()=>{
+  if(!('Notification' in window)){ showToast('Notifikacije nisu podržane'); return; }
+  Notification.requestPermission().then(perm=>{
+    showToast(perm==='granted' ? '🔔 Notifikacije uključene' : 'Dozvola odbijena');
+  });
+});
+function checkNotifications(){
+  if(!('Notification' in window) || Notification.permission!=='granted') return;
+  const today = todayStr();
+  state.reminders.forEach(r=>{
+    if(r.date===today && !r.notified){
+      new Notification('⏰ Podsetnik', {body:r.title});
+      r.notified=true;
+    }
+  });
+  save();
+}
+
+/* ===================== SETTINGS ===================== */
+function renderSettings(){
+  const list = document.getElementById('catManageList');
+  list.innerHTML='';
+  state.categories.filter(c=>c.id!=='inbox').forEach(c=>{
+    const row=document.createElement('div');
+    row.className='cat-manage-row';
+    row.innerHTML = `
+      <span style="font-size:20px">${c.emoji}</span>
+      <input type="text" value="${c.name}" data-id="${c.id}">
+      <span class="icon-btn" data-del="${c.id}">Obriši</span>
+    `;
+    row.querySelector('input').addEventListener('change', e=>{
+      c.name = e.target.value; save();
+    });
+    row.querySelector('[data-del]').addEventListener('click', ()=>{
+      state.categories = state.categories.filter(x=>x.id!==c.id);
+      state.notes.forEach(n=>{ if(n.catId===c.id) n.catId='inbox'; });
+      save(); renderSettings();
+    });
+    list.appendChild(row);
+  });
+}
+document.getElementById('addCatBtn').addEventListener('click', ()=>{
+  openModal(`
+    <h3>Nova kategorija</h3>
+    <label>Emoji</label>
+    <input type="text" id="newCatEmoji" placeholder="✨" maxlength="4">
+    <label>Naziv</label>
+    <input type="text" id="newCatName" placeholder="npr. Posao">
+    <div class="modal-actions">
+      <button class="btn secondary" id="cancelCat">Otkaži</button>
+      <button class="btn" id="saveCat">Sačuvaj</button>
+    </div>
+  `);
+  document.getElementById('cancelCat').onclick = closeModal;
+  document.getElementById('saveCat').onclick = ()=>{
+    const name = document.getElementById('newCatName').value.trim();
+    if(!name){ showToast('Upiši naziv'); return; }
+    const emoji = document.getElementById('newCatEmoji').value.trim() || '✨';
+    state.categories.splice(state.categories.length-1, 0, {id:uid(), emoji, name});
+    save(); closeModal(); renderSettings(); renderCatRow();
+  };
+});
+
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify(state,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href=url; a.download=`mojdan-backup-${todayStr()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+  showToast('⬇️ Backup sačuvan');
+});
+document.getElementById('importBtn').addEventListener('click', ()=> document.getElementById('importFileInput').click());
+document.getElementById('importFileInput').addEventListener('change', e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const data = JSON.parse(reader.result);
+      state = Object.assign(defaultState(), data);
+      save();
+      showToast('✅ Backup učitan');
+      refreshAll();
+    }catch(err){ showToast('Greška pri učitavanju fajla'); }
+  };
+  reader.readAsText(file);
+  e.target.value='';
+});
+document.getElementById('clearDoneBtn').addEventListener('click', ()=>{
+  state.notes = state.notes.filter(n=>!n.done);
+  save();
+  showToast('🧹 Očišćeno');
+  refreshAll();
+});
+
+/* ===================== MODAL ===================== */
+const overlay = document.getElementById('modalOverlay');
+const modalContent = document.getElementById('modalContent');
+function openModal(html){
+  modalContent.innerHTML = html;
+  overlay.classList.add('show');
+}
+function closeModal(){ overlay.classList.remove('show'); }
+overlay.addEventListener('click', e=>{ if(e.target===overlay) closeModal(); });
+
+/* ===================== AUTO CLEANUP COMPLETED >24h ===================== */
+function cleanupOldDone(){
+  const now=Date.now();
+  const before = state.notes.length;
+  state.notes = state.notes.filter(n=>{
+    if(n.done && n.doneAt && (now-n.doneAt) >= 24*3600*1000) return false;
+    return true;
+  });
+  if(state.notes.length!==before) save();
+}
+
+/* ===================== REFRESH ===================== */
+function refreshAll(){
+  cleanupOldDone();
+  renderCatRow();
+  const activeView = document.querySelector('.view.active').id.replace('view-','');
+  if(activeView==='danas') renderCurrentDanasSub();
+  if(activeView==='beleske'){
+    if(currentCat && document.getElementById('catDetail').style.display!=='none') renderCatDetail();
+    else renderCatGrid();
+  }
+  if(activeView==='budzet') renderBudget();
+  if(activeView==='podsetnici') renderReminders();
+  if(activeView==='settings') renderSettings();
+}
+
+/* ===================== INIT ===================== */
+advanceRecurring();
+checkNotifications();
+renderCurrentDanasSub();
+renderCatGrid();
+setInterval(()=>{ cleanupOldDone(); advanceRecurring(); checkNotifications(); refreshAll(); }, 60000);
+
+/* ===================== PWA: SERVICE WORKER REGISTRATION ===================== */
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+
+})();
+</script>
+</body>
+</html>
